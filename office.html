@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eef1f8" />
+    <link rel="icon" href="./icons/tab.svg" type="image/svg+xml" />
+    <!-- Installed as one app together with the pages of the six apps. -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Office" />
+    <title>Office</title>
+    <script src="./shared/theme.js"></script>
+    <script src="./shared/dialog-focus.js"></script>
+    <script src="./shared/fit-title.js" defer></script>
+    <!-- The office apps share one look; the list styles come from Tabellen. -->
+    <link rel="stylesheet" href="./tables/style.css" />
+    <style>
+      .apps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+      .app-tile {
+        display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; align-content: start; height: 100%;
+        padding: 18px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface);
+        color: inherit; text-decoration: none;
+      }
+      a.app-tile:hover { background: var(--surface-2); }
+      a.app-tile:hover .app-name { text-decoration: underline; }
+      .app-tile svg { grid-row: span 2; width: 44px; height: 44px; }
+      .app-name { font-weight: 700; font-size: 17px; }
+      .app-meta { font: 11.5px var(--mono); color: var(--muted); }
+      .app-text { grid-column: 1 / -1; color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+      .app-tile.soon { opacity: .55; }
+      .app-tile.soon svg rect:first-child { fill: var(--muted); }
+      /* A little lower than in the lists. */
+      .home-head { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 12px; }
+      .home-head h1 { margin-left: 0; font-size: min(1.55rem, 6vw); }
+      #back[hidden] { display: none; }
+      .head-right .pill { padding: 10px 16px; font-size: 14px; }
+      /* Only on the start page: in a folder the name needs the room. */
+      .head-right [data-install][hidden], #back:not([hidden]) ~ .head-right [data-install] { display: none; }
+      .head-right { display: flex; gap: 10px; align-items: center; flex: none; }
+      @media (max-width: 360px) { .head-right { gap: 5px; } .head-right .pill { padding: 10px 9px; font-size: 13px; } .head-right .lang button { min-width: 30px; padding: 0 5px; } }
+      .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 34px 0 12px; }
+      /* The heading and hint start where the text inside the tiles starts. */
+      .sec-head h2 { margin: 0; padding-left: 19px; font: italic 400 1.35rem var(--dots); text-transform: uppercase; letter-spacing: .02em; }
+      .sec-head .pill { padding: 8px 14px; font-size: 14px; }
+      #folders-empty { padding: 0 19px; }
+      .folder-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+      .folder-tile {
+        display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; height: 100%;
+        padding: 14px 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: inherit; text-decoration: none;
+      }
+      .folder-tile:hover { background: var(--surface-2); }
+      .folder-tile svg { grid-row: span 2; color: var(--accent); }
+      .folder-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .folder-meta { font: 11.5px var(--mono); color: var(--muted); }
+      .folder-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 18px; }
+      .folder-actions .pill { padding: 8px 14px; font-size: 14px; }
+      .data-box { padding: 4px 19px 18px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); }
+      .data-box p { max-width: 68ch; }
+      .data-state { margin: 12px 0 0; color: var(--muted); font-size: 14px; min-height: 1.45em; }
+      .data-foot { margin: 28px 0 0; padding: 0 19px; font-size: 14px; }
+      .data-foot a { color: var(--muted); }
+      .lang { display: flex; flex: none; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+      .lang button { min-width: 38px; height: 36px; padding: 0 8px; border: 0; border-radius: 999px; background: none; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+      .lang button[aria-pressed="true"] { background: var(--sun); color: #10182e; }
+      .kind-icon { width: 34px; height: 34px; flex: none; }
+      #folder-view[hidden], #start[hidden] { display: none; }
+      .add-list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; display: grid; gap: 2px; }
+      .add-list h3 { margin: 10px 0 4px; }
+      .add-list label { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
+      .add-list label:hover { background: var(--surface-2); }
+      .add-list small { color: var(--muted); font: 11px var(--mono); margin-left: auto; white-space: nowrap; }
+    </style>
+  </head>
+  <body data-view="home">
+    <div id="home">
+      <header class="home-head">
+        <a href="#" id="back" class="icon-btn" aria-label="Zurück zu Office" title="Office" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <h1 data-fit id="page-title">Office</h1>
+        <div class="head-right">
+          <button class="pill" type="button" data-install hidden>Installieren</button>
+          <div class="lang" role="group" aria-label="Sprache"><button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button></div>
+          <button id="themeBtn" class="icon-btn" type="button"></button>
+        </div>
+      </header>
+      <main class="home-main" id="start">
+        <ul class="apps">
+          <li>
+            <a class="app-tile" href="./texts/">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><rect x="6" y="4.5" width="12" height="15" rx="2" fill="none" stroke="var(--surface)" stroke-width="1.6"/><path d="M9 9h6M9 12h6M9 15h4" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span class="app-name">Texte</span>
+              <span class="app-meta" id="n-texte"></span>
+              <p class="app-text">Briefe, Listen und Notizen mit Formatierung, Bildern und Tabellen. Word-Dateien öffnen und speichern, als PDF drucken.</p>
+            </a>
+          </li>
+          <li>
+            <a class="app-tile" href="./tables/">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><rect x="5" y="6" width="14" height="12" rx="2" fill="none" stroke="var(--surface)" stroke-width="1.6"/><path d="M5 10h14M5 14h14M10 6v12" stroke="var(--surface)" stroke-width="1.6"/></svg>
+              <span class="app-name">Tabellen</span>
+              <span class="app-meta" id="n-tabellen"></span>
+              <p class="app-text">Rechnen mit über 100 Formeln, mehrere Blätter. Excel- und CSV-Dateien öffnen und speichern.</p>
+            </a>
+          </li>
+          <li>
+            <a class="app-tile" href="./slides/">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><rect x="4.5" y="6" width="15" height="10" rx="2" fill="none" stroke="var(--surface)" stroke-width="1.6"/><path d="M12 16v3M9 19h6" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span class="app-name">Präsentationen</span>
+              <span class="app-meta" id="n-praes"></span>
+              <p class="app-text">Folien für Referate, Vereinsabende und Urlaubsrückblicke. Vortragsansicht mit Notizen, PowerPoint öffnen und speichern, als PDF drucken.</p>
+            </a>
+          </li>
+          <li>
+            <a class="app-tile" href="./drawing/">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><path d="M14.6 5.6l3.8 3.8-7.5 7.5-3.8-3.8z" fill="none" stroke="var(--surface)" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.1 13.1c-1.6 0-2.4 1.2-2.4 2.8 0 1.4-.7 2.6-.7 2.6s3.3.4 4.5-.8c.9-.9 1.2-2.3 1.2-2.3" fill="none" stroke="var(--surface)" stroke-width="1.6" stroke-linejoin="round"/></svg>
+              <span class="app-name">Zeichnen</span>
+              <span class="app-meta" id="n-zeichnen"></span>
+              <p class="app-text">Malen und Fotos bearbeiten: Pinsel, Ebenen, Auswahl, Filter. PNG, JPEG und OpenRaster öffnen und speichern.</p>
+            </a>
+          </li>
+          <li>
+            <a class="app-tile" href="./models/">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><path d="M12 4.8l6.4 3.6v7.2L12 19.2l-6.4-3.6V8.4z" fill="none" stroke="var(--surface)" stroke-width="1.6" stroke-linejoin="round"/><path d="M5.6 8.4L12 12l6.4-3.6M12 12v7.2" fill="none" stroke="var(--surface)" stroke-width="1.6" stroke-linejoin="round"/></svg>
+              <span class="app-name">Modellieren</span>
+              <span class="app-meta" id="n-modellieren"></span>
+              <p class="app-text">3D-Modelle bauen: Häuser mit Wänden, Fenstern und Dach, Gehäuse für Elektronik. Für den 3D-Druck als STL und 3MF, Grundrisse als PDF.</p>
+            </a>
+          </li>
+          <li>
+            <a class="app-tile" href="./films/">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><rect x="4.5" y="6" width="15" height="12" rx="2" fill="none" stroke="var(--surface)" stroke-width="1.6"/><path d="M8 6v12M16 6v12M4.5 10H8M4.5 14H8M16 10h3.5M16 14h3.5" fill="none" stroke="var(--surface)" stroke-width="1.6"/></svg>
+              <span class="app-name">Filme</span>
+              <span class="app-meta" id="n-filme"></span>
+              <p class="app-text">Videos schneiden, auch .mov vom iPhone, mit Titeln, Fotos, Musik und Übergängen. Als MP4, MOV, WebM, GIF oder nur den Ton speichern.</p>
+            </a>
+          </li>
+        </ul>
+        <section aria-labelledby="folders-heading">
+          <div class="sec-head">
+            <h2 id="folders-heading">Ordner</h2>
+            <button id="new-folder" class="pill" type="button">＋ Neuer Ordner</button>
+          </div>
+          <ul id="folder-grid" class="folder-grid"></ul>
+          <p id="folders-empty" class="home-hint" hidden>Lege Ordner für deine Themen an, z. B. „Urlaub 2027“ oder „Schule“. Texte, Tabellen, Präsentationen, Bilder und Filme kommen zusammen hinein – hier im Ordner oder über das Ordner-Symbol in den Listen.</p>
+        </section>
+        <section aria-labelledby="data-heading">
+          <div class="sec-head"><h2 id="data-heading">Deine Daten</h2></div>
+          <div class="data-box">
+            <p>Alles, was du hier anlegst, bleibt in diesem Browser auf diesem Gerät. Es gibt kein Konto und keinen Server. <b>Löschst du die Browserdaten, sind auch deine Dateien weg.</b> Sichere sie deshalb ab und zu in eine Datei. Mit ihr ziehst du auch auf ein anderes Gerät um.</p>
+            <div class="home-actions">
+              <button id="backup" class="pill primary" type="button">Alles sichern</button>
+              <button id="restore" class="pill" type="button">Sicherung einlesen</button>
+              <button id="author" class="pill" type="button">Dein Name …</button>
+              <input id="restore-file" type="file" accept=".gboffice" hidden />
+            </div>
+            <p id="data-state" class="data-state" role="status"></p>
+          </div>
+        </section>
+        <p id="home-error" class="home-error" role="alert" hidden></p>
+        <p class="data-foot"><a href="./index.html">Über Generic Browser Office</a></p>
+      </main>
+      <main class="home-main" id="folder-view" hidden>
+        <div class="folder-actions">
+          <button id="f-add" class="pill primary" type="button">＋ Dateien hinzufügen</button>
+          <button id="f-rename" class="pill" type="button">Umbenennen</button>
+          <button id="f-delete" class="pill" type="button">Ordner löschen</button>
+        </div>
+        <ul id="folder-list" class="wb-list"></ul>
+        <p id="folder-empty" class="home-empty" hidden>Noch nichts in diesem Ordner. Füge Texte, Tabellen, Präsentationen, Bilder oder Filme hinzu.</p>
+        <p id="folder-error" class="home-error" role="alert" hidden></p>
+      </main>
+    </div>
+    <script type="module" src="./shared/install.js"></script>
+    <script type="module" src="./shared/office.js"></script>
+  </body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#eef1f8" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <!-- Installed as part of the app "Office" (with Texte, Tabellen, Präsentationen and Zeichnen). -->
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Office" />
+    <title>Modellieren</title>
+    <script src="../shared/theme.js"></script>
+    <script src="../shared/dialog-focus.js"></script>
+    <script src="../shared/fit-title.js" defer></script>
+    <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+    <link rel="stylesheet" href="../tables/style.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body data-view="loading">
+    <!-- Your models -->
+    <div id="home">
+      <header class="home-head">
+        <a href="../office.html" class="icon-btn" aria-label="Zu Office" title="Office"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <h1 data-fit>Modellieren</h1>
+        <button id="themeBtn" class="icon-btn" type="button"></button>
+      </header>
+      <main class="home-main">
+        <div class="home-actions">
+          <button id="home-new" class="pill primary" type="button">＋ Neues Modell</button>
+          <button id="home-open" class="pill" type="button">Datei öffnen</button>
+        </div>
+        <p class="home-hint">Häuser mit Wänden, Fenstern und Dach, oder Gehäuse und Teile für den 3D-Druck. Öffnet STL- und OBJ-Dateien und eigene Modelldateien – auch per Drag &amp; Drop. Änderungen werden automatisch gespeichert, in diesem Browser.</p>
+        <div id="folder-chips" class="folder-chips" aria-label="Nach Ordner filtern" hidden></div>
+        <p id="home-error" class="home-error" role="alert" hidden></p>
+        <ul id="home-list" class="wb-list model-list"></ul>
+        <p id="home-empty" class="home-empty" hidden>Noch keine Modelle.</p>
+      </main>
+    </div>
+    <div id="loading" aria-live="polite">Wird geladen …</div>
+    <input id="open-file" type="file" accept=".stl,.obj,.json,model/stl" hidden />
+    <input id="import-file" type="file" accept=".stl,.obj,model/stl" hidden />
+
+
+    <!-- The editor -->
+    <div id="model-view">
+      <header class="toolbar" id="topbar">
+        <div class="brand">
+          <a href="#" id="btn-back" class="icon-btn" aria-label="Alle Modelle" title="Alle Modelle"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <button id="title" type="button" title="Umbenennen"></button>
+        </div>
+        <nav class="group menus" id="menus" aria-label="Menüs"></nav>
+        <div class="group">
+          <button id="btn-undo" title="Rückgängig" aria-label="Rückgängig">↶</button>
+          <button id="btn-redo" title="Wiederholen" aria-label="Wiederholen">↷</button>
+        </div>
+        <div class="spacer"></div>
+        <span id="saved"></span>
+        <select id="storey-pick" aria-label="Stockwerk zum Zeichnen" title="Stockwerk zum Zeichnen" hidden></select>
+        <button id="btn-panels" class="panels-toggle" title="Teile und Eigenschaften" aria-expanded="false">Teile</button>
+      </header>
+      <div class="toolbar optbar" id="optbar" aria-label="Werkzeug-Einstellungen">
+        <span class="opt-name" id="opt-name"></span>
+        <span class="opt-items" id="opt-items"></span>
+        <span class="hint" id="hint"></span>
+      </div>
+      <div class="model-main">
+        <div id="tools" class="tools" role="toolbar" aria-label="Werkzeuge" aria-orientation="vertical"></div>
+        <div class="stage-wrap">
+          <canvas id="stage" aria-label="3D-Ansicht" tabindex="0"></canvas>
+          <div id="labels" class="labels" aria-hidden="true"></div>
+          <div id="rubber" class="rubber" hidden></div>
+          <div id="snaplabel" class="snaplabel" hidden></div>
+          <div class="ctx-bar" id="ctx-bar" hidden>In Gruppe <b id="ctx-name"></b> <button type="button" class="pill small" id="ctx-close">Schließen</button></div>
+          <div class="viewbtns" role="group" aria-label="Ansicht">
+            <button id="v-iso" title="Isometrisch">Iso</button>
+            <button id="v-top" title="Von oben">Oben</button>
+            <button id="v-front" title="Von vorne">Vorne</button>
+            <button id="v-right" title="Von rechts">Rechts</button>
+            <button id="v-fit" title="Alles zeigen (Umschalt+Z)">⤢</button>
+            <button id="v-ortho" title="Parallelprojektion">∥</button>
+            <button id="btn-section" title="Schnitt durch das Stockwerk">✂</button>
+            <button id="v-walk" title="Rundgang: durch das Modell gehen (G)">Gehen</button>
+          </div>
+          <label class="vcb"><span id="vcb-label">Maße</span><input id="vcb" autocomplete="off" spellcheck="false" inputmode="decimal" aria-label="Maße eingeben" /></label>
+        </div>
+        <aside id="panels" class="panels" aria-label="Teile und Eigenschaften">
+          <section class="panel tree-panel" aria-labelledby="ph-tree">
+            <h2 id="ph-tree">Teile</h2>
+            <ul id="tree" class="tree"></ul>
+          </section>
+          <section class="panel" aria-labelledby="ph-props">
+            <h2 id="ph-props">Eigenschaften</h2>
+            <div id="props" class="props"></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="../shared/toolbar-row.js"></script>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

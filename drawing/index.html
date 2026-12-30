@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#eef1f8" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <!-- Installed as its own app "Office" (with the Texte, Tabellen, Präsentationen and Zeichnen pages). -->
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Office" />
+    <title>Zeichnen</title>
+    <script src="../shared/theme.js"></script>
+    <script src="../shared/dialog-focus.js"></script>
+    <script src="../shared/fit-title.js" defer></script>
+    <!-- The office apps share one look: lists, dialogs, toolbars and menus come from Tabellen. -->
+    <link rel="stylesheet" href="../tables/style.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body data-view="loading">
+    <!-- Your pictures -->
+    <div id="home">
+      <header class="home-head">
+        <a href="../office.html" class="icon-btn" aria-label="Zu Office" title="Office"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <h1 data-fit>Zeichnen</h1>
+        <button id="themeBtn" class="icon-btn" type="button"></button>
+      </header>
+      <main class="home-main">
+        <div class="home-actions">
+          <button id="home-new" class="pill primary" type="button">＋ Neues Bild</button>
+          <button id="home-open" class="pill" type="button">Bild öffnen</button>
+        </div>
+        <p class="home-hint">Fotos (JPEG, PNG, WebP, GIF) und OpenRaster-Dateien (.ora, aus GIMP oder Krita) – auch per Drag &amp; Drop. Änderungen werden automatisch gespeichert, in diesem Browser.</p>
+        <div id="folder-chips" class="folder-chips" aria-label="Nach Ordner filtern" hidden></div>
+        <p id="home-error" class="home-error" role="alert" hidden></p>
+        <ul id="home-list" class="wb-list paint-list"></ul>
+        <p id="home-empty" class="home-empty" hidden>Noch keine Bilder.</p>
+      </main>
+    </div>
+    <div id="loading" aria-live="polite">Wird geladen …</div>
+    <input id="open-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp,.ora" hidden />
+    <input id="layer-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden />
+
+
+    <!-- The editor -->
+    <div id="paint-view">
+      <header class="toolbar" id="topbar">
+        <div class="brand">
+          <a href="#" id="btn-back" class="icon-btn" aria-label="Alle Bilder" title="Alle Bilder"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <button id="title" type="button" title="Umbenennen"></button>
+        </div>
+        <nav class="group menus" id="menus" aria-label="Menüs"></nav>
+        <div class="group">
+          <button id="btn-undo" title="Rückgängig" aria-label="Rückgängig">↶</button>
+          <button id="btn-redo" title="Wiederholen" aria-label="Wiederholen">↷</button>
+        </div>
+        <div class="spacer"></div>
+        <span id="saved"></span>
+        <div class="group zoombox">
+          <button id="zoom-out" title="Verkleinern" aria-label="Verkleinern">−</button>
+          <button id="zoom-label" title="Einpassen">100 %</button>
+          <button id="zoom-in" title="Vergrößern" aria-label="Vergrößern">＋</button>
+        </div>
+        <button id="btn-panels" class="panels-toggle" title="Farben, Ebenen und Verlauf" aria-expanded="false">Ebenen</button>
+      </header>
+      <div class="toolbar optbar" id="optbar" aria-label="Werkzeug-Einstellungen"></div>
+      <div class="paint-main">
+        <div id="tools" class="tools" role="toolbar" aria-label="Werkzeuge" aria-orientation="vertical"></div>
+        <div class="stage-wrap">
+          <canvas id="stage" aria-label="Bild" tabindex="0"></canvas>
+          <div id="drop" class="drop" hidden>Bild hier ablegen – es kommt als neue Ebene dazu</div>
+        </div>
+        <aside id="panels" class="panels" aria-label="Farben, Ebenen und Verlauf">
+          <section class="panel" aria-labelledby="ph-color">
+            <h2 id="ph-color">Farbe</h2>
+            <div class="colors">
+              <div class="swatches">
+                <button id="sw-1" class="sw sw1" title="Vordergrundfarbe (klicken zum Ändern)" aria-label="Vordergrundfarbe"></button>
+                <button id="sw-2" class="sw sw2" title="Hintergrundfarbe (klicken zum Ändern)" aria-label="Hintergrundfarbe"></button>
+                <button id="sw-swap" class="sw-swap" title="Farben tauschen (X)" aria-label="Farben tauschen">⇄</button>
+                <button id="sw-reset" class="sw-reset" title="Schwarz und Weiß (D)" aria-label="Schwarz und Weiß"></button>
+              </div>
+              <input id="color-input" type="color" value="#000000" aria-label="Farbe wählen" />
+              <input id="hex-input" class="hex" maxlength="7" spellcheck="false" aria-label="Farbe als Hex-Wert" />
+            </div>
+            <div id="swatch-grid" class="palette" aria-label="Farbfelder"></div>
+            <div id="swatch-recent" class="palette recent" aria-label="Zuletzt benutzt"></div>
+          </section>
+          <section class="panel layers-panel" aria-labelledby="ph-layers">
+            <h2 id="ph-layers">Ebenen</h2>
+            <div class="layer-props">
+              <select id="layer-blend" aria-label="Füllmethode"></select>
+              <label class="opacity"><span>Deckkraft</span><input id="layer-opacity" type="range" min="0" max="100" /><output id="layer-opacity-out"></output></label>
+            </div>
+            <ul id="layers" class="layers"></ul>
+            <div class="layer-btns">
+              <button id="ly-add" title="Neue Ebene" aria-label="Neue Ebene">＋</button>
+              <button id="ly-dup" title="Ebene duplizieren" aria-label="Ebene duplizieren">⧉</button>
+              <button id="ly-up" title="Nach oben" aria-label="Ebene nach oben">↑</button>
+              <button id="ly-down" title="Nach unten" aria-label="Ebene nach unten">↓</button>
+              <button id="ly-merge" title="Nach unten zusammenfügen" aria-label="Nach unten zusammenfügen">⤓</button>
+              <button id="ly-del" title="Ebene löschen" aria-label="Ebene löschen">🗑</button>
+            </div>
+          </section>
+          <section class="panel history-panel" aria-labelledby="ph-history">
+            <h2 id="ph-history">Verlauf</h2>
+            <ol id="history" class="history"></ol>
+          </section>
+        </aside>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="../shared/toolbar-row.js"></script>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
